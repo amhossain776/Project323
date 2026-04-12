@@ -124,6 +124,11 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+// MLFQ initialization
+  p->priority = 0;
+  p->wait_time = 0;
+  for(int i = 0; i < 5; i++)
+    p->ticks[i] = 0;
 
   // Allocate a trapframe page.
   if((p->trapframe = (struct trapframe *)kalloc()) == 0){
@@ -438,23 +443,40 @@ scheduler(void)
     intr_off();
 
     int found = 0;
-    for(p = proc; p < &proc[NPROC]; p++) {
-      acquire(&p->lock);
-      if(p->state == RUNNABLE) {
-        // Switch to chosen process.  It is the process's job
-        // to release its lock and then reacquire it
-        // before jumping back to us.
-        p->state = RUNNING;
-        c->proc = p;
-        swtch(&c->context, &p->context);
+    for(int level = 0; level < 5; level++) {
+ 	 for(p = proc; p < &proc[NPROC]; p++) {
+   	 acquire(&p->lock);
 
-        // Process is done running for now.
-        // It should have changed its p->state before coming back.
-        c->proc = 0;
-        found = 1;
+    if(p->state == RUNNABLE && p->priority == level) {
+
+      p->state = RUNNING;
+      c->proc = p;
+
+      swtch(&c->context, &p->context);
+
+      c->proc = 0;
+      found = 1;
+
+      // update ticks
+      p->ticks[level]++;
+
+      // demotion
+      if(p->ticks[level] >= (1 << level) && level < 4) {
+	printf("PID %d: %d -> %d\n", p->pid, level, level+1);
+        p->priority++;
+        p->ticks[level] = 0;
       }
+
       release(&p->lock);
+      break;
     }
+
+    release(&p->lock);
+  }
+
+  if(found)
+    break;
+}
     if(found == 0) {
       // nothing to run; stop running on this core until an interrupt.
       asm volatile("wfi");

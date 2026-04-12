@@ -5,6 +5,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "defs.h"
+extern struct proc proc[NPROC];
 
 struct spinlock tickslock;
 uint ticks;
@@ -81,8 +82,27 @@ usertrap(void)
     kexit(-1);
 
   // give up the CPU if this is a timer interrupt.
-  if(which_dev == 2)
-    yield();
+  if(which_dev == 2) {
+
+  struct proc *p;
+  for(p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+
+    if(p->state == RUNNABLE) {
+      p->wait_time++;
+
+      // aging condition
+      if(p->wait_time > 50 && p->priority > 0) {
+        p->priority--;        // boost priority
+        p->wait_time = 0;
+      }
+    }
+
+    release(&p->lock);
+  }
+
+  yield();
+}
 
   prepare_return();
 
