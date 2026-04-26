@@ -87,6 +87,7 @@ struct proc {
 int priority;        // current queue level (0 = highest)
 int ticks[5];        // ticks used at each level
 int wait_time;       // waiting time (for aging)
+int trace_mask;
   // p->lock must be held when using these:
   enum procstate state;        // Process state
   void *chan;                  // If non-zero, sleeping on chan

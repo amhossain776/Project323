@@ -6,6 +6,8 @@
 #include "proc.h"
 #include "defs.h"
 
+int boost_ticks = 0;
+
 struct cpu cpus[NCPU];
 
 struct proc proc[NPROC];
@@ -124,6 +126,7 @@ allocproc(void)
 found:
   p->pid = allocpid();
   p->state = USED;
+  p->trace_mask = 0;
 // MLFQ initialization
   p->priority = 0;
   p->wait_time = 0;
@@ -301,6 +304,7 @@ kfork(void)
 
   acquire(&wait_lock);
   np->parent = p;
+  np->trace_mask = p->trace_mask;
   release(&wait_lock);
 
   acquire(&np->lock);
@@ -431,6 +435,7 @@ scheduler(void)
 {
   struct proc *p;
   struct cpu *c = mycpu();
+  int time_quantum[5] = {10, 20, 30, 40, 50};
 
   c->proc = 0;
   for(;;){
@@ -442,6 +447,24 @@ scheduler(void)
     intr_on();
     intr_off();
 
+    boost_ticks++;
+    if(boost_ticks >= 100) {
+     for(p = proc; p < &proc[NPROC]; p++) {
+   	 acquire(&p->lock);
+
+   	 if(p->state != UNUSED) {
+     	 p->priority = 0;
+
+     	 for(int i = 0; i < 5; i++)
+       	 p->ticks[i] = 0;
+    }
+
+    release(&p->lock);
+  }
+
+  boost_ticks = 0;
+}
+
     int found = 0;
     for(int level = 0; level < 5; level++) {
  	 for(p = proc; p < &proc[NPROC]; p++) {
@@ -452,6 +475,8 @@ scheduler(void)
       p->state = RUNNING;
       c->proc = p;
 
+      printf("PID %d -> Level %d\n", p->pid, level);
+
       swtch(&c->context, &p->context);
 
       c->proc = 0;
@@ -461,8 +486,7 @@ scheduler(void)
       p->ticks[level]++;
 
       // demotion
-      if(p->ticks[level] >= (1 << level) && level < 4) {
-	printf("PID %d: %d -> %d\n", p->pid, level, level+1);
+      if(p->ticks[level] >= time_quantum[level] && level < 4) {
         p->priority++;
         p->ticks[level] = 0;
       }

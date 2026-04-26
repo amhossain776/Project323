@@ -147,6 +147,15 @@ UPROGS=\
 	$U/_dorphan\
 	$U/_hello_test\
 	$U/_test_mlfq\
+	$U/_batch1\
+	$U/_batch2\
+	$U/_batch3\
+	$U/_interactive1\
+	$U/_interactive2\
+	$U/_interactive3\
+	$U/_mix1\
+	$U/_mix2\
+	$U/_trace_test\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

@@ -1,5 +1,5 @@
 #define SBRK_ERROR ((char *)-1)
-
+#include "syscall.h"
 struct stat;
 
 // system calls
@@ -21,6 +21,7 @@ int mkdir(const char*);
 int chdir(const char*);
 int dup(int);
 int getpid(void);
+int tracepid(int);
 char* sys_sbrk(int,int);
 int pause(int);
 int uptime(void);
