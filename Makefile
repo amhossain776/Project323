@@ -156,6 +156,9 @@ UPROGS=\
 	$U/_mix1\
 	$U/_mix2\
 	$U/_trace_test\
+	$U/_fbat\
+	$U/_fint\
+	$U/_fmix\
 
 fs.img: mkfs/mkfs README $(UPROGS)
 	mkfs/mkfs fs.img README $(UPROGS)

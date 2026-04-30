@@ -128,6 +128,8 @@ found:
   p->state = USED;
   p->trace_mask = 0;
 // MLFQ initialization
+  p->trace_enabled = 0;
+  p->trace_pid = -1;
   p->priority = 0;
   p->wait_time = 0;
   for(int i = 0; i < 5; i++)
@@ -286,6 +288,8 @@ kfork(void)
 
   // copy saved user registers.
   *(np->trapframe) = *(p->trapframe);
+   np->trace_enabled = p->trace_enabled;
+   np->trace_pid = p->trace_pid;
 
   // Cause fork to return 0 in the child.
   np->trapframe->a0 = 0;

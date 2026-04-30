@@ -67,6 +67,7 @@ argstr(int n, char *buf, int max)
 }
 
 // syscall handlers
+extern uint64 sys_tracepid(void);
 extern uint64 sys_fork(void);
 extern uint64 sys_exit(void);
 extern uint64 sys_wait(void);
@@ -114,6 +115,7 @@ static uint64 (*syscalls[])(void) = {
 [SYS_mkdir]   sys_mkdir,
 [SYS_close]   sys_close,
 [SYS_hello]   sys_hello,
+[SYS_tracepid] sys_tracepid,
 };
 
 void
@@ -124,17 +126,16 @@ syscall(void)
 
   num = p->trapframe->a7;
 
-  if(num <= 0 || num >= NELEM(syscalls) || !syscalls[num])
+  if(num <= 0 || num >= NELEM(syscalls) || !syscalls[num]) {
+    p->trapframe->a0 = -1;
     return;
+  }
 
   uint64 ret = syscalls[num]();
   p->trapframe->a0 = ret;
 
-  // tracing (safe version)
-  if(p->trace_mask & (1 << num)) {
-    printf("pid %d: syscall %d returned %d\n",
-           p->pid,
-           num,
-           (int)ret);
+  // TRACE LOGIC (PID-based)
+  if(p->trace_enabled && p->pid == p->trace_pid) {
+    printf("TRACE: pid %d -> syscall %d\n", p->pid, num);
   }
 }

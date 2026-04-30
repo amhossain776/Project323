@@ -84,6 +84,8 @@ enum procstate { UNUSED, USED, SLEEPING, RUNNABLE, RUNNING, ZOMBIE };
 // Per-process state
 struct proc {
   struct spinlock lock;
+int trace_enabled;
+int trace_pid;
 int priority;        // current queue level (0 = highest)
 int ticks[5];        // ticks used at each level
 int wait_time;       // waiting time (for aging)
